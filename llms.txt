@@ -1,0 +1,16 @@
+# release-notes-for-stakeholders
+
+> Turn a git log and ticket export into customer-facing release notes and an executive summary, grouped by impact with plain language and flagged breaking changes. File-only Hex package `trysac_release_notes_for_stakeholders`, module `Trysac.ReleaseNotesForStakeholders`, MIT licensed, Elixir
+> >= 1.20 on Erlang/OTP 29, standard library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
+- [Testing](docs/TESTING.md): how to run and extend the tests
+
+## Optional
+
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history

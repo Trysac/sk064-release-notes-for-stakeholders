@@ -1,0 +1,1 @@
+{"lang": "elixir", "package": "trysac_release_notes_for_stakeholders", "commands": {"install": [["mix", "deps.get", "--check-locked"]], "check": [["elixir", "scripts/check.exs"]]}}

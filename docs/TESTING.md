@@ -3,37 +3,23 @@
 ## Running
 
 ```sh
-mix test                    # tests, doctests and property tests
-elixir scripts/check.exs    # every gate, as CI and the factory run it
+mix test
 ```
 
-## Policy
+`test/test_helper.exs` calls `ExUnit.start()`. ExUnit runs the tests in random order and prints the seed; `mix test --seed <n>` repeats a run, property tests included.
 
-- Line coverage of `lib/` (measured by `mix test --cover`) must stay at or above 80 %; the gate
-  fails below it.
-- Tests exercise the public API. They assert every observable effect: returned values, raised
-  exceptions (`assert_raise` with the message) and returned error tuples.
-- Property tests (`use ExUnitProperties`, `check all`) state invariants such as idempotence or
-  round trips over generated inputs. The seed is ExUnit's, printed by every run, so
-  `mix test --seed <n>` repeats a failing run exactly.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on order (ExUnit runs them in
-  random order); use `async: true` unless a test touches global state.
+## Test files
 
-## Tiers
+All tests live in `test/trysac/release_notes_for_stakeholders/`, one `ExUnit.Case` module per file:
 
-- Local tier (every gate run, coverage measured here): unit, doc and property tests, plus
-  conformance on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Tag the test module with
-  `@moduletag :conformance` (or a test with `@tag :conformance`); the tests gate runs
-  `mix test --exclude conformance` unless `scripts/check.exs` runs with `FABRICA_CI=1`, while
-  Credo and Dialyzer always check it. The CI `conformance` job sets `FABRICA_CI=1` and runs the
-  full suite. Tools are installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify
-  every download against a pinned SHA-256); a tagged test fails with a clear `flunk` message when
-  its tool is missing.
+- `acceptance_test.exs`: the `--format json` and `--format md` flags run against the mixed log; the README contains the `## Install`, `## Usage` and `## Exit codes` headings and is at most 71 lines; the lite skill file contains the phrase 'Use when'.
+- `cli_test.exs`: the `build`, `check`, `rules` commands and usage errors. It covers exit codes 0, 1 and 2, the `--audience exec` and `--format json` output, byte-identical output across two runs, oversized files and missing or unreadable inputs.
+- `log_test.exs`: parsing of conventional subjects, scope, bang, `ACTION:` and ticket references; non-conventional subjects; malformed lines; the empty log; input size limits; ticket CSV parsing and malformed ticket rows; the error message cap.
+- `notes_test.exs`: grouping and ticket linking on the mixed fixture; one positive and one negative case for each of R01, R02, R03, R05, R06 and R07; rendering of the customer and executive versions; `check/1` on the good and bad notes fixtures; the `Rules` helper functions.
+- `rules_edge_test.exs`: edge cases for R03 and R05 (names inside other words, the word 'transaction', the word 'breaking' inside another word).
+- `text_test.exs`: `Text.normalize/1` (trimming, lower-casing of ASCII letters, `BlankInputError`), the doctests of `Text`, and that the library exposes a semantic version.
+- `text_properties_test.exs`: property tests of `Text.normalize/1`: idempotence, no surrounding whitespace, no ASCII upper-case letters.
 
-## Layout
+## Fixtures
 
-Tests live in `test/`, mirroring `lib/` (`test/trysac/release_notes_for_stakeholders/*_test.exs`), one
-`ExUnit.Case` module each. Fixtures and golden files go in `test/fixtures/` (read them with
-`Path.join([__DIR__, "..", "..", "fixtures", ...])` relative to the test file).
+Fixtures are in `test/fixtures/`: `mixed-log.txt` (a log with feature, fix, performance, breaking and internal commits), `tickets.csv`, `notes-good.md` and `notes-bad.md`. The sample log is inert data and is never executed. Tests that need an extra file write it into a temporary directory with the `@tag :tmp_dir` option.

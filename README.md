@@ -1,47 +1,63 @@
 # release-notes-for-stakeholders
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk064-release-notes-for-stakeholders/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk064-release-notes-for-stakeholders/actions/workflows/ci.yml)
+Turns a git log and an optional ticket CSV into customer-facing release notes and an executive summary, grouped by impact, in plain language, with breaking changes flagged. The tool works on files only: no network, no environment reads, no execution of the analysed code. Output is deterministic: the same input gives byte-identical output.
 
-Turn a git log and ticket export into customer-facing release notes and an executive summary, grouped by impact with plain language and flagged breaking changes. File-only
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+The repository holds an Elixir CLI (`Trysac.ReleaseNotesForStakeholders.CLI`), a lite agent skill in `skill/release-notes-for-stakeholders/` that runs without building anything, and the documentation.
 
 ## Install
 
-```elixir
-# mix.exs
-def deps do
-  [{:trysac_release_notes_for_stakeholders, "~> 0.1"}]
-end
+```sh
+mix deps.get
+mix compile
 ```
 
-Until it is published on Hex, point the dependency at a release tag:
-`{:trysac_release_notes_for_stakeholders, git: "https://github.com/Trysac/sk064-release-notes-for-stakeholders", tag: "v0.1.0"}`. Requires Elixir 1.20 or newer on
-Erlang/OTP 29. No dependencies outside the Elixir standard library.
+The CLI runs through `mix run`. The lite skill scripts need only a POSIX shell.
 
 ## Usage
 
-```elixir
-# normalize trims surrounding whitespace and lower-cases the text.
-Trysac.ReleaseNotesForStakeholders.Text.normalize("  Hello World ")
-#=> "hello world"
+The log has one commit per line, produced by `git log --pretty=format:'%h|%an|%s'`. Tickets are an optional `id,title` CSV. Add `ACTION: ...` to a breaking subject to state the action required from customers.
 
-# Blank input is rejected explicitly instead of returning an empty string.
-Trysac.ReleaseNotesForStakeholders.Text.normalize("   ")
-#=> ** (Trysac.ReleaseNotesForStakeholders.BlankInputError) input is blank
+```sh
+mix run -e 'Trysac.ReleaseNotesForStakeholders.CLI.main(System.argv())' -- \
+  build test/fixtures/mixed-log.txt --tickets test/fixtures/tickets.csv
 ```
 
-## Documentation
+```text
+## Summary
+4 changes: 2 new, 1 improved, 1 fixed. ...
+## New
+- Export reports as CSV (#101)
+- Remove the v1 export API
+## Improved
+- Speed up dashboard loading for large accounts
+## Fixed
+- Retries no longer create duplicate invoices (PAY-7)
+## Breaking changes
+- **Breaking:** Remove the v1 export API. Action required: switch to the v2 export API before March.
+```
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+## Public API
 
-## License
+- `Trysac.ReleaseNotesForStakeholders.CLI.run/1` and `main/1`: the commands `build <log> [--tickets csv] [--audience customer|exec] [--format json|md]`, `check <notes.md> [--format json|md]` and `rules [--format json|md]`.
+- `Trysac.ReleaseNotesForStakeholders.Log.parse/1` and `parse_tickets/1`: return `{:ok, value}` or `{:error, %Error{}}`.
+- `Trysac.ReleaseNotesForStakeholders.Notes.build/2`, `render/2`, `to_json/1` and `check/1`.
+- `Trysac.ReleaseNotesForStakeholders.Text.normalize/1`: raises `BlankInputError` on blank input.
+- `Trysac.ReleaseNotesForStakeholders.Rules.catalog/0` lists the seven rules.
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+Errors carry a code such as `empty_log`, `malformed_line`, `malformed_ticket`, `input_too_large` or `file_error`. Error messages are capped at 200 characters.
+
+Limits: an input may be at most 5,000,000 bytes, and a log may have at most 50,000 lines. Ticket rows need at least two fields.
+
+Rules: SK064-R01 jargon in an entry; R02 a commit with no ticket and no real description; R03 a breaking change without a stated action; R04 a summary without impact; R05 person names in customer notes; R06 a duplicate entry; R07 empty notes. The jargon, name and duplicate checks are heuristics and can miss or over-report.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No findings |
+| 1 | Findings (rules SK064-R01 to SK064-R07) |
+| 2 | Usage or input error (bad flag, unreadable, empty or oversized input) |
+
+## Security
+
+See [docs/SECURITY.md](docs/SECURITY.md) for the threat model and its limits.

@@ -1,6 +1,8 @@
 ---
 name: release-notes-for-stakeholders
 description: "Turn a git log and ticket export into customer-facing release notes and an executive summary, grouped by impact with plain language and flagged breaking changes. File-only. Use when writing release notes or a sprint summary for customers or leadership."
+metadata:
+  version: "1.0.0"
 ---
 
 # Release notes for stakeholders (lite)
@@ -10,6 +12,14 @@ description: "Turn a git log and ticket export into customer-facing release note
 Use it when asked to write release notes, summarise a sprint for leadership, explain what
 changed for customers, or turn a changelog into an update. Inputs are `git-log.txt` and
 optionally `tickets.csv`.
+
+## When NOT to use
+
+- Deciding whether a change is breaking for API consumers: use api-breaking-change-policy.
+- Developer-facing changelogs generated from commits: a conventional changelog tool fits better; this skill writes for customers and leadership.
+- Assessing deployment risk of the release: use pr-risk-rollback or deploy-plan-rollback.
+- Delivery performance reporting: use dora-delivery-metrics-review.
+- Publishing the notes: the skill writes and checks text files; it does not post anywhere.
 
 ## Agent flow
 
